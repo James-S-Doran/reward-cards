@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; connect-src 'self' https://overpass-api.de">
+<title>Reward Cards</title>
+<meta name="description" content="Keep your reward card barcodes on your phone.">
+<meta name="theme-color" content="#0b5d57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="zxing-3.1.9/zxing.js" defer></script>
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header>
+  <h1>Reward Cards</h1>
+  <button id="add" class="primary">Add card</button>
+</header>
+<main>
+  <p id="install" class="note" hidden><strong>Install this first, then add your cards.</strong><br>
+    iPhone: in Safari tap Share, then Add to Home Screen.<br>
+    Android: in Chrome tap the ⋮ menu, then Add to Home screen.</p>
+  <input id="search" type="search" placeholder="Search your cards" aria-label="Search your cards" autocomplete="off">
+  <section id="near">
+    <button id="locate">Which shop am I in?</button>
+    <p id="nearStatus" role="status">Uses your rough location to look up shops on OpenStreetMap.</p>
+    <ul id="nearList" class="cards"></ul>
+  </section>
+  <h2>All cards</h2>
+  <ul id="list" class="cards"></ul>
+  <p id="empty"></p>
+</main>
+
+<dialog id="view" aria-labelledby="viewName">
+  <h2 id="viewName"></h2>
+  <img id="viewCode" alt="">
+  <p id="viewNumber"></p>
+  <p>If it won’t scan, turn your screen brightness up.</p>
+  <div class="row"><button id="edit">Edit</button><button id="close" class="primary">Done</button></div>
+</dialog>
+
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form id="form">
+    <h2 id="editorTitle"></h2>
+    <div class="row">
+      <label class="button">Take photo<input type="file" accept="image/*" capture="environment"></label>
+      <label class="button">Choose picture<input type="file" accept="image/*"></label>
+    </div>
+    <p id="status" role="status"></p>
+    <label>Shop name<input id="name" required maxlength="60" placeholder="e.g. Tesco Clubcard" autocomplete="off"></label>
+    <label>Card number<input id="code" required maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Barcode type<select id="format">
+      <option value="Code128">Code 128 (most cards)</option>
+      <option value="EAN13">EAN-13 (13 digits)</option>
+      <option value="EAN8">EAN-8 (8 digits)</option>
+      <option value="UPCA">UPC-A (12 digits)</option>
+      <option value="QRCode">QR code</option>
+      <option value="Aztec">Aztec</option>
+      <option value="DataMatrix">Data Matrix</option>
+      <option value="PDF417">PDF417</option>
+      <option value="Code39">Code 39</option>
+      <option value="Code93">Code 93</option>
+      <option value="ITF">ITF</option>
+      <option value="Codabar">Codabar</option>
+    </select></label>
+    <img id="preview" alt="Barcode preview" hidden>
+    <div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div>
+    <button type="button" id="delete" class="danger">Delete card</button>
+  </form>
+</dialog>
+</body>
+</html>

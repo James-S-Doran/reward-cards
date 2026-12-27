@@ -1,0 +1,32 @@
+:root { color-scheme: light dark; --brand: #0b5d57; --line: light-dark(#c9d3d1, #3b4745); --panel: light-dark(#fff, #1b2322); --muted: light-dark(#50605d, #a9b8b5); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 1.125rem/1.45 system-ui, sans-serif; background: light-dark(#f1f5f4, #111716); color: light-dark(#14201e, #eef4f3); }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: calc(env(safe-area-inset-top) + .75rem) 1rem .75rem; background: var(--brand); color: #fff; }
+main { max-width: 36rem; margin: auto; padding: 1rem 1rem calc(env(safe-area-inset-bottom) + 2rem); }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; overflow-wrap: anywhere; }
+button, .button, input, select { font: inherit; min-height: 3rem; border-radius: .6rem; border: 1px solid var(--line); background: var(--panel); color: inherit; padding: .5rem 1rem; }
+button, .button { cursor: pointer; font-weight: 600; text-align: center; }
+.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+header .primary { background: #fff; color: var(--brand); }
+.danger { color: light-dark(#a51d1d, #ff9d9d); width: 100%; margin-top: 1rem; }
+:focus-visible, .button:focus-within { outline: 3px solid #e0a100; outline-offset: 2px; }
+input, select { width: 100%; }
+label { display: block; margin-top: 1rem; }
+label.button { margin: 0; position: relative; display: grid; place-items: center; }
+label.button input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }
+.note { background: light-dark(#fff3cf, #3d3210); padding: 1rem; border-radius: .6rem; margin-top: 0; }
+#near { margin-top: 1rem; }
+#near > button { width: 100%; }
+#nearStatus, #empty { color: var(--muted); font-size: 1rem; margin: .5rem 0; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.cards button { width: 100%; min-height: 4rem; text-align: left; font-size: 1.25rem; overflow-wrap: anywhere; }
+#nearList button { background: var(--brand); color: #fff; }
+dialog { border: 0; padding: calc(env(safe-area-inset-top) + 1rem) 1rem 2rem; margin: 0 auto; width: 100%; max-width: 36rem; height: 100dvh; max-height: none; background: light-dark(#fff, #111716); color: inherit; }
+dialog h2 { margin-top: 0; font-size: 1.5rem; }
+/* Barcodes stay black on white in dark mode, or tills cannot read them. */
+#viewCode, #preview { display: block; width: 100%; max-height: 45vh; object-fit: contain; background: #fff; padding: 1rem .5rem; margin-top: 1rem; }
+#preview { max-height: 9rem; }
+#viewNumber { font-size: 1.4rem; text-align: center; letter-spacing: .06em; overflow-wrap: anywhere; user-select: all; }
