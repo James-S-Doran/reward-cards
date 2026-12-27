@@ -30,6 +30,15 @@
       <p>Opened this from a message or email? Those steps may be missing there. Copy the web address into Safari or Chrome.</p>
     </div>
   </section>
+  <section id="ask" class="note" hidden>
+    <strong id="askText" role="status"></strong>
+    <p>This teaches the app where to suggest it.</p>
+    <div class="row"><button id="askNo">No</button><button id="askYes" class="primary">Yes</button></div>
+  </section>
+  <section id="feedbackPrompt" class="note" hidden>
+    <strong>How are you finding the app?</strong>
+    <div class="row"><button id="feedbackNo">No thanks</button><button id="feedbackYes" class="primary">Give feedback</button></div>
+  </section>
   <input id="search" type="search" placeholder="Search your cards" aria-label="Search your cards" autocomplete="off">
   <section id="near">
     <button id="locate">Which shop am I in?</button>
@@ -39,6 +48,7 @@
   <h2>All cards</h2>
   <ul id="list" class="cards"></ul>
   <p id="empty"></p>
+  <button id="feedbackOpen">Give feedback</button>
 </main>
 
 <dialog id="view" aria-labelledby="viewName">
@@ -79,6 +89,17 @@
   </form>
 </dialog>
 
+<dialog id="feedback" aria-labelledby="feedbackTitle">
+  <form id="feedbackForm">
+    <h2 id="feedbackTitle">Give feedback</h2>
+    <label>What could be better?<textarea id="better" required rows="4" maxlength="2000"></textarea></label>
+    <label>What works well? (optional)<textarea id="liked" rows="3" maxlength="2000"></textarea></label>
+    <p>Send opens your phone’s share menu. Pick a message to the person who gave you this app.</p>
+    <p id="feedbackStatus" role="status"></p>
+    <div class="row"><button type="button" id="feedbackCancel">Cancel</button><button class="primary">Send</button></div>
+  </form>
+</dialog>
+
 <dialog id="guide" aria-label="How to use this app">
   <p id="guideCount"></p>
   <section>
@@ -103,6 +124,7 @@
     <h2 tabindex="-1">Let it find the shop</h2>
     <p>Tap <b>Which shop am I in?</b> and allow location. Your cards for nearby shops appear at the top.</p>
     <p>After the first time, it checks whenever you open the app.</p>
+    <p>It also counts how often you use each card and learns where, so suggestions improve. That record stays on this phone.</p>
   </section>
   <section>
     <h2 tabindex="-1">Keep your real cards</h2>

@@ -18,18 +18,37 @@ export function shopKeys(name) {
   return first ? ALIASES[first] ?? [first] : [];
 }
 
-// Cards usable at the given OpenStreetMap places, nearest place first: [{ card, shop }]
+export const NEAR = 150; // metres: covers a big supermarket plus indoor GPS error
+
+export const metres = (a, b) =>
+  111320 * Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180));
+
+// Cards usable at the given OpenStreetMap places, nearest place first: [{ card, shop, distance }]
 export function cardsNearby(cards, places, here) {
-  const distance = p => {
-    const { lat, lon } = p.center ?? p;
-    return Math.hypot(lat - here.latitude, (lon - here.longitude) * Math.cos(here.latitude * Math.PI / 180));
-  };
   const found = new Map();
-  for (const place of [...places].sort((a, b) => distance(a) - distance(b))) {
-    const { name, brand } = place.tags;
+  const sorted = places.map(p => ({ tags: p.tags, distance: metres(here, p.center ?? p) })).sort((a, b) => a.distance - b.distance);
+  for (const { tags: { name, brand }, distance } of sorted) {
     const keys = [name, brand].filter(Boolean).flatMap(shopKeys);
     for (const card of cards)
-      if (!found.has(card) && shopKeys(card.name).some(k => keys.includes(k))) found.set(card, { card, shop: name });
+      if (!found.has(card) && shopKeys(card.name).some(k => keys.includes(k))) found.set(card, { card, shop: name, distance });
   }
-  return [...found.values()].slice(0, 3);
+  return [...found.values()];
+}
+
+const spotNear = (card, here) => card.spots?.find(s => metres(s, here) <= NEAR);
+
+// Cards used at this place before, most used first: [{ card, times }]
+export const cardsUsedHere = (cards, here) => cards
+  .map(card => ({ card, times: spotNear(card, here)?.times ?? 0 }))
+  .filter(c => c.times).sort((a, b) => b.times - a.times);
+
+// Opening a card twice at one till is one use.
+export const alreadyCounted = (card, use) => use.time - (card.lastUsed ?? 0) < 30 * 60 * 1000;
+
+export function countUse(card, { lat, lon, time }) {
+  card.uses = (card.uses ?? 0) + 1;
+  card.lastUsed = time;
+  const spot = spotNear(card, { lat, lon });
+  if (spot) spot.times++;
+  else (card.spots ??= []).push({ lat, lon, times: 1 });
 }

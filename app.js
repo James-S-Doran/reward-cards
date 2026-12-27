@@ -1,4 +1,4 @@
-import { cardsNearby } from './match.js';
+import { NEAR, metres, cardsNearby, cardsUsedHere, alreadyCounted, countUse } from './match.js';
 
 const $ = id => document.getElementById(id);
 // Prefixed because every site on the same github.io address shares this storage.
@@ -25,10 +25,17 @@ function save(next) {
 
 // --- List ---
 
+const times = n => n === 1 ? 'once' : `${n} times`;
+
 function cardItem(card, label = card.name) {
   const li = document.createElement('li');
   const button = document.createElement('button');
   button.textContent = label;
+  if (card.uses && label === card.name) {
+    const used = document.createElement('small');
+    used.textContent = `Used ${times(card.uses)}, last on ${new Date(card.lastUsed).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+    button.append(used);
+  }
   button.onclick = () => openCard(card);
   li.append(button);
   return li;
@@ -56,6 +63,7 @@ async function openCard(card) {
   $('viewCode').removeAttribute('src');
   $('viewCode').alt = `Barcode for ${card.name}`;
   $('view').showModal();
+  trackView(card);
   navigator.wakeLock?.request('screen').then(lock => {
     if ($('view').open) wakeLock = lock; else lock.release();
   }, () => {});
@@ -64,7 +72,7 @@ async function openCard(card) {
 
 $('close').onclick = () => $('view').close();
 $('view').onclose = () => { wakeLock?.release(); wakeLock = null; };
-$('edit').onclick = () => { $('view').close(); openEditor(current); };
+$('edit').onclick = () => { viewed = null; $('view').close(); openEditor(current); };
 
 // --- Adding and editing ---
 
@@ -149,7 +157,7 @@ $('add').onclick = () => openEditor(null);
 $('cancel').onclick = () => $('editor').close();
 $('form').onsubmit = async event => {
   event.preventDefault();
-  const card = formCard();
+  const card = { ...current, ...formCard() }; // keeps its usage
   if (!card.name) { $('status').textContent = 'Add the shop name.'; $('name').focus(); return; }
   if (!await preview()) {
     $('status').textContent = 'That number doesn’t fit the barcode type. Check for a typo, or pick another type.';
@@ -170,27 +178,41 @@ $('delete').onclick = () => {
 
 // --- Nearby shops ---
 
+async function position() {
+  const { coords } = await new Promise((resolve, reject) =>
+    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
+  return { lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy };
+}
+
+async function placesNear({ lat, lon }) {
+  // Three decimals is roughly 100 m, so the exact position never leaves the phone.
+  const around = `around:300,${lat.toFixed(3)},${lon.toFixed(3)}`;
+  const response = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    body: new URLSearchParams({ data: `[out:json][timeout:15];nwr(${around})[name][~"^(shop|amenity|leisure)$"~"."];out tags center;` }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(response.status);
+  return (await response.json()).elements;
+}
+
 async function locate() {
+  if ($('locate').disabled) return;
   const say = text => { $('nearStatus').textContent = text; };
   $('nearList').replaceChildren();
   if (!cards.length) return say('Add a card first, then this can suggest which one to use.');
   $('locate').disabled = true;
   say('Finding shops near you…');
   try {
-    const { coords } = await new Promise((resolve, reject) =>
-      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
+    const here = await position();
     localStorage.setItem(LOCATE, 'yes');
-    // Three decimals is roughly 100 m, so the exact position never leaves the phone.
-    const around = `around:300,${coords.latitude.toFixed(3)},${coords.longitude.toFixed(3)}`;
-    const response = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      body: new URLSearchParams({ data: `[out:json][timeout:15];nwr(${around})[name][~"^(shop|amenity|leisure)$"~"."];out tags center;` }),
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!response.ok) throw new Error(response.status);
-    const matches = cardsNearby(cards, (await response.json()).elements, coords);
-    $('nearList').replaceChildren(...matches.map(m => cardItem(m.card, `${m.card.name} – ${m.shop} nearby`)));
-    say(matches.length ? 'Shop data © OpenStreetMap contributors.' : 'None of your cards match a shop nearby. Search for it above.');
+    // Places this phone has learned come first, and need no signal.
+    const known = cardsUsedHere(cards, here).slice(0, 3);
+    $('nearList').replaceChildren(...known.map(k => cardItem(k.card, `${k.card.name} – used here ${times(k.times)}`)));
+    const rest = cards.filter(c => !known.some(k => k.card === c));
+    const matches = cardsNearby(rest, await placesNear(here), here).slice(0, 3 - known.length);
+    $('nearList').append(...matches.map(m => cardItem(m.card, `${m.card.name} – ${m.shop} nearby`)));
+    say(matches.length ? 'Shop data © OpenStreetMap contributors.' : known.length ? '' : 'None of your cards match a shop nearby. Search for it above.');
   } catch (error) {
     if (error.code === 1) localStorage.removeItem(LOCATE);
     say(error.code === 1 ? 'Location is switched off for this app. You can turn it on in your phone’s settings.'
@@ -200,6 +222,124 @@ async function locate() {
   }
 }
 
+// --- Counting uses ---
+// The last card looked at before the app closes is probably the one used. Phones give a closing app
+// no time to check, so it is only noted then, and checked against the location next time the app opens.
+
+const PENDING = 'reward-cards-pending';
+const NOT_USED = 'reward-cards-not-used-at'; // places where someone said a card was not used, such as home
+const stored = key => JSON.parse(localStorage.getItem(key) ?? '[]');
+const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+let viewed = null;
+let checking = false;
+
+async function trackView(card) {
+  viewed = null;
+  if (!localStorage.getItem(LOCATE)) return;
+  const view = viewed = { code: card.code, time: Date.now() };
+  const here = await position().catch(() => null);
+  if (here?.accuracy <= 200) Object.assign(view, { lat: here.lat, lon: here.lon });
+}
+
+function noteLastCard() {
+  if (viewed?.lat !== undefined) store(PENDING, [...stored(PENDING), viewed].slice(-20));
+  viewed = null;
+}
+
+async function checkUses() {
+  if (checking) return;
+  checking = true;
+  try {
+    for (let use; (use = stored(PENDING)[0]); store(PENDING, stored(PENDING).slice(1))) {
+      const card = cards.find(c => c.code === use.code);
+      if (!card || alreadyCounted(card, use)) continue;
+      const confirmed = cardsUsedHere([card], use).length
+        || cardsNearby([card], await placesNear(use), use).some(m => m.distance <= NEAR);
+      if (!confirmed) {
+        if (stored(NOT_USED).some(spot => metres(spot, use) <= NEAR)) continue;
+        if (!await askIfUsed(card)) {
+          store(NOT_USED, [...stored(NOT_USED), { lat: use.lat, lon: use.lon }]);
+          continue;
+        }
+      }
+      if (!cards.includes(card)) continue; // edited or deleted meanwhile
+      countUse(card, use);
+      save(cards);
+    }
+  } catch {
+    // No signal: whatever is left is checked next time.
+  } finally {
+    checking = false;
+  }
+}
+
+function askIfUsed(card) {
+  $('askText').textContent = `Did you use “${card.name}” when you last opened it?`;
+  $('ask').hidden = false;
+  return new Promise(resolve => {
+    const answer = used => () => { $('ask').hidden = true; resolve(used); };
+    $('askYes').onclick = answer(true);
+    $('askNo').onclick = answer(false);
+  });
+}
+
+// --- Feedback ---
+
+const DAYS = 'reward-cards-days';
+const FEEDBACK = 'reward-cards-feedback';
+
+function promptForFeedback() {
+  const today = new Date().toDateString();
+  const days = stored(DAYS);
+  if (days.length < 3 && !days.includes(today)) store(DAYS, [...days, today]);
+  $('feedbackPrompt').hidden = stored(DAYS).length < 3 || localStorage.getItem(FEEDBACK) !== null;
+}
+
+function feedbackDone(how) {
+  localStorage.setItem(FEEDBACK, how);
+  $('feedbackPrompt').hidden = true;
+}
+
+function openFeedback() {
+  $('feedbackStatus').textContent = '';
+  $('feedback').showModal();
+}
+
+$('feedbackYes').onclick = $('feedbackOpen').onclick = openFeedback;
+$('feedbackNo').onclick = () => feedbackDone('declined');
+$('feedbackCancel').onclick = () => $('feedback').close();
+$('feedbackForm').onsubmit = async event => {
+  event.preventDefault();
+  const liked = $('liked').value.trim();
+  const text = `Reward Cards feedback\n\nCould be better: ${$('better').value.trim()}${liked ? `\n\nWorks well: ${liked}` : ''}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ text });
+      $('feedback').close();
+      $('feedbackForm').reset();
+    } else {
+      await navigator.clipboard.writeText(text);
+      $('feedbackStatus').textContent = 'Copied. Paste it into a message to the person who gave you this app.';
+    }
+    feedbackDone('sent');
+  } catch (error) {
+    if (error.name !== 'AbortError') $('feedbackStatus').textContent = 'That could not be sent. Please try again.';
+  }
+};
+
+// --- Start ---
+
+async function refresh() {
+  promptForFeedback();
+  // Runs by itself only once the person has used the button, so opening the app never surprises them with a location prompt.
+  if (localStorage.getItem(LOCATE)) await locate();
+  await checkUses();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) noteLastCard();
+  else if (!document.querySelector('dialog[open]')) refresh();
+});
 $('locate').onclick = locate;
 $('search').oninput = render;
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -218,8 +358,7 @@ addEventListener('beforeinstallprompt', event => {
 });
 addEventListener('appinstalled', () => { $('install').hidden = true; });
 render();
-// Runs by itself only once the person has used the button, so opening the app never surprises them with a location prompt.
-if (localStorage.getItem(LOCATE)) locate();
+refresh();
 navigator.serviceWorker?.register('sw.js');
 
 // --- Guide ---
