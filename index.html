@@ -20,9 +20,15 @@
   <button id="add" class="primary">Add card</button>
 </header>
 <main>
-  <p id="install" class="note" hidden><strong>Install this first, then add your cards.</strong><br>
-    iPhone: in Safari tap Share, then Add to Home Screen.<br>
-    Android: in Chrome tap the ⋮ menu, then Add to Home screen.</p>
+  <section id="install" class="note" hidden>
+    <strong>Install this first, then add your cards</strong>
+    <button id="installButton" class="primary" hidden>Install app</button>
+    <div id="installSteps">
+      <p><b>iPhone:</b> open this page in Safari. Tap Share (the square with an arrow; you may need to tap ••• first). Scroll down and tap Add to Home Screen, then Add.</p>
+      <p><b>Android:</b> open this page in Chrome. Tap the ⋮ menu, then Add to Home screen, then Install.</p>
+      <p>Opened this from a message or email? Those steps may be missing there. Copy the web address into Safari or Chrome.</p>
+    </div>
+  </section>
   <input id="search" type="search" placeholder="Search your cards" aria-label="Search your cards" autocomplete="off">
   <section id="near">
     <button id="locate">Which shop am I in?</button>

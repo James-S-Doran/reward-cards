@@ -17,7 +17,9 @@ label { display: block; margin-top: 1rem; }
 label.button { margin: 0; position: relative; display: grid; place-items: center; }
 label.button input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }
-.note { background: light-dark(#fff3cf, #3d3210); padding: 1rem; border-radius: .6rem; margin-top: 0; }
+.note { background: light-dark(#fff3cf, #3d3210); padding: 1rem; border-radius: .6rem; margin: 0 0 1rem; }
+.note button { width: 100%; margin-top: .75rem; }
+.note p { margin: .6rem 0 0; }
 #near { margin-top: 1rem; }
 #near > button { width: 100%; }
 #nearStatus, #empty { color: var(--muted); font-size: 1rem; margin: .5rem 0; }

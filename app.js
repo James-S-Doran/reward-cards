@@ -71,7 +71,7 @@ $('edit').onclick = () => { $('view').close(); openEditor(current); };
 function openEditor(card) {
   current = card;
   $('form').reset();
-  $('status').textContent = card ? '' : 'Photograph the barcode, or type the number in below.';
+  $('status').textContent = card ? '' : 'Photograph the barcode, choose a screenshot of it from the shop’s own app, or type the number in below.';
   $('editorTitle').textContent = card ? 'Edit card' : 'Add card';
   $('delete').hidden = !card;
   if (card) for (const key of ['name', 'code', 'format']) $(key).value = card[key];
@@ -203,6 +203,19 @@ async function locate() {
 $('locate').onclick = locate;
 $('search').oninput = render;
 $('install').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// Android only: iPhones give websites no way to offer an install button.
+addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  $('installButton').hidden = false;
+  $('installSteps').hidden = true;
+  $('installButton').onclick = () => {
+    event.prompt();
+    // A prompt works only once, so fall back to the written steps.
+    $('installButton').hidden = true;
+    $('installSteps').hidden = false;
+  };
+});
+addEventListener('appinstalled', () => { $('install').hidden = true; });
 render();
 // Runs by itself only once the person has used the button, so opening the app never surprises them with a location prompt.
 if (localStorage.getItem(LOCATE)) locate();
