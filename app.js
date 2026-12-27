@@ -202,7 +202,8 @@ async function locate() {
 
 $('locate').onclick = locate;
 $('search').oninput = render;
-$('install').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('install').hidden = installed;
 // Android only: iPhones give websites no way to offer an install button.
 addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
@@ -220,3 +221,30 @@ render();
 // Runs by itself only once the person has used the button, so opening the app never surprises them with a location prompt.
 if (localStorage.getItem(LOCATE)) locate();
 navigator.serviceWorker?.register('sw.js');
+
+// --- Guide ---
+
+const GUIDE = 'reward-cards-guide';
+const steps = [...$('guide').querySelectorAll('section')];
+let step = 0;
+
+function showStep(n) {
+  step = n;
+  steps.forEach((section, i) => { section.hidden = i !== n; });
+  $('guideCount').textContent = `Step ${n + 1} of ${steps.length}`;
+  $('guideBack').textContent = n ? 'Back' : 'Skip';
+  $('guideNext').textContent = n < steps.length - 1 ? 'Next' : 'Done';
+  steps[n].querySelector('h2').focus(); // so screen readers read the new step
+}
+
+function openGuide() {
+  $('guide').showModal();
+  showStep(0);
+}
+
+$('help').onclick = openGuide;
+$('guideBack').onclick = () => step ? showStep(step - 1) : $('guide').close();
+$('guideNext').onclick = () => step < steps.length - 1 ? showStep(step + 1) : $('guide').close();
+$('guide').onclose = () => localStorage.setItem(GUIDE, 'seen');
+// Only once installed: before that, the install steps are what people need to see.
+if (installed && !localStorage.getItem(GUIDE)) openGuide();

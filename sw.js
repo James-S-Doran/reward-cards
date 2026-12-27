@@ -10,7 +10,8 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(event.request, { ignoreSearch: true });
-    const fresh = fetch(event.request).then(async response => {
+    // no-cache: otherwise an update can pair a new app.js with an old page.
+    const fresh = fetch(event.request.url, { cache: 'no-cache' }).then(async response => {
       if (response.ok) await cache.put(event.request, response.clone());
       return response;
     });

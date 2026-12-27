@@ -17,6 +17,7 @@
 <body>
 <header>
   <h1>Reward Cards</h1>
+  <button id="help">Help</button>
   <button id="add" class="primary">Add card</button>
 </header>
 <main>
@@ -76,6 +77,40 @@
     <div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div>
     <button type="button" id="delete" class="danger">Delete card</button>
   </form>
+</dialog>
+
+<dialog id="guide" aria-label="How to use this app">
+  <p id="guideCount"></p>
+  <section>
+    <h2 tabindex="-1">Add a card</h2>
+    <p>Tap <b>Add card</b> at the top of the screen, then <b>Take photo</b>.</p>
+    <p>Get the whole barcode in the picture, close up and in good light.</p>
+    <p>Check the number matches your card, type the shop’s name and tap <b>Save</b>.</p>
+  </section>
+  <section>
+    <h2 tabindex="-1">Card in another app?</h2>
+    <p>Open the shop’s own app and take a screenshot of the barcode.</p>
+    <p>Come back here, tap <b>Add card</b>, then <b>Choose picture</b>, and pick the screenshot.</p>
+    <p>If the shop’s app changes its barcode from day to day, keep using their app for that one.</p>
+  </section>
+  <section>
+    <h2 tabindex="-1">At the till</h2>
+    <p>Type the shop’s name in the search box, or find it in the list, and tap the card.</p>
+    <p>Hold the barcode up to the scanner. If it won’t scan, turn your screen brightness up.</p>
+    <p>You don’t need any signal for this.</p>
+  </section>
+  <section>
+    <h2 tabindex="-1">Let it find the shop</h2>
+    <p>Tap <b>Which shop am I in?</b> and allow location. Your cards for nearby shops appear at the top.</p>
+    <p>After the first time, it checks whenever you open the app.</p>
+  </section>
+  <section>
+    <h2 tabindex="-1">Keep your real cards</h2>
+    <p>Your cards are saved only on this phone. If you lose the phone or delete the app, you’ll need the real cards to add them again.</p>
+    <p>To fix or remove a card, tap it, then tap <b>Edit</b>.</p>
+    <p>To see this guide again, tap <b>Help</b> at the top of the screen.</p>
+  </section>
+  <div class="row"><button id="guideBack"></button><button id="guideNext" class="primary"></button></div>
 </dialog>
 </body>
 </html>
